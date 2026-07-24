@@ -47,9 +47,15 @@ def _row_to_dict(row: sqlite3.Row) -> dict:
     }
 
 
-def get_all_tasks() -> list[dict]:
+def get_all_tasks(completed: Optional[bool] = None) -> list[dict]:
     with _connect() as conn:
-        rows = conn.execute("SELECT * FROM tasks ORDER BY id").fetchall()
+        if completed is None:
+            rows = conn.execute("SELECT * FROM tasks ORDER BY id").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM tasks WHERE completed = ? ORDER BY id",
+                (1 if completed else 0,),
+            ).fetchall()
         return [_row_to_dict(r) for r in rows]
 
 
@@ -96,5 +102,8 @@ def set_completed(task_id: int, completed: bool) -> Optional[dict]:
     return get_task(task_id)
 
 
-# GAP #1 (Lab 3.1): no delete_task() helper exists yet. Claude will add one
-# alongside the DELETE /tasks/{task_id} endpoint.
+def delete_task(task_id: int) -> bool:
+    with _connect() as conn:
+        cur = conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+        conn.commit()
+        return cur.rowcount > 0

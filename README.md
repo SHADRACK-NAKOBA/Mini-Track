@@ -76,22 +76,27 @@ python seed_data.py
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/health` | liveness check |
-| GET | `/tasks` | list tasks (`?completed=` is accepted but **ignored** — gap #4) |
+| GET | `/tasks` | list tasks, optionally filtered with `?completed=true/false` |
 | GET | `/tasks/{id}` | one task, 404 if missing |
-| POST | `/tasks` | create — **no validation yet** (gap #2) |
+| POST | `/tasks` | create — rejects a blank/whitespace title and any priority outside `low\|medium\|high` (422) |
 | PATCH | `/tasks/{id}` | update fields |
 | POST | `/tasks/{id}/complete` | mark complete |
-| DELETE | `/tasks/{id}` | **does not exist yet** (gap #1) |
+| DELETE | `/tasks/{id}` | delete a task, 204 on success, 404 if missing |
 
-## Intentional gaps (your lab targets — don't pre-fix by hand)
-1. **No DELETE endpoint** (and no `db.delete_task`). → Lab 3.1, *Implement*
-2. **No input validation** on create (blank title, any priority string). → Lab 3.1, *Implement*
-3. **No tests.** → Lab 3.1, *Verify*
-4. **`completed` filter ignored** on `GET /tasks`. → stretch goal
+## How the original lab gaps were closed
+This copy of MiniTrack has the four intentional lab gaps already resolved as a
+reference solution. See
+[`Nakoba Prod Implementation steps/`](<Nakoba Prod Implementation steps>) for a
+click-by-click walkthrough (with full code) of how each one was implemented
+using the Plan → Implement → Review → Verify (PIRV) loop:
+1. `DELETE /tasks/{id}` + `db.delete_task`.
+2. Input validation on create/update (blank title rejected, priority constrained to `low|medium|high`).
+3. A pytest suite in `tests/`.
+4. The `completed` filter on `GET /tasks` is now applied.
 
 ## Tests
 ```bash
 pytest -q
 ```
-There are no tests until you add them in Lab 3.1 — that's the point: the test
-suite is the **verification target** the PIRV loop is built around.
+The suite in `tests/` covers health, validation, filtering, update, complete,
+and delete — 11 tests, all passing.

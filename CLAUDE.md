@@ -7,7 +7,7 @@ practice repo for K21 Academy Course 2606. Keep it small and readable.
 - Python 3.11+, FastAPI, plain `sqlite3` (no ORM, no Docker, **no API keys**).
 - `app/main.py` — routes + Pydantic schemas.
 - `app/db.py` — the only place that talks to SQLite.
-- `tests/` — pytest suite (created during the lab; may not exist yet).
+- `tests/` — pytest suite.
 - The DB file `minitrack.db` is created on first run and is gitignored.
 
 ## Commands
@@ -28,8 +28,11 @@ YOU MUST give every change a way to be verified:
 - `pytest -q` passes before a change is considered complete.
 - Run the app and hit `/docs` to confirm new routes appear.
 
-## Known gaps (intentional — these are the lab targets)
-1. No `DELETE /tasks/{id}` endpoint (and no `db.delete_task`).
-2. `POST /tasks` does not validate input (blank title, free-form priority).
-3. No tests yet.
-4. The `completed` query param on `GET /tasks` is accepted but ignored.
+## Lab gaps (closed — reference solution)
+This copy has the original four lab gaps already implemented. See
+`Nakoba Prod Implementation steps/` for the click-by-click PIRV walkthrough
+mentees can follow to reproduce each change from scratch on their own clone:
+1. `DELETE /tasks/{id}` + `db.delete_task`.
+2. `POST`/`PATCH /tasks` validate input (blank title rejected, priority constrained to `low|medium|high`).
+3. `tests/` has a pytest suite covering all routes.
+4. The `completed` query param on `GET /tasks` filters results.
