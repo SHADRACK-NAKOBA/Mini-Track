@@ -16,6 +16,7 @@ Work through the files **in order**. Each one is a self-contained stage:
 
 | # | File | What you'll do |
 |---|------|-----------------|
+| 0 | [00-Overview-And-Business-Value.md](00-Overview-And-Business-Value.md) | What MiniTrack does, why it matters to a business, and how it was built |
 | 1 | [01-Prerequisites.md](01-Prerequisites.md) | Install Python, Git, VS Code, create a GitHub account |
 | 2 | [02-Get-The-Code.md](02-Get-The-Code.md) | Fork/clone the repo, open it in VS Code |
 | 3 | [03-Explore-And-Run-Baseline.md](03-Explore-And-Run-Baseline.md) | Set up a virtual environment, run the app, see the 4 gaps live |
