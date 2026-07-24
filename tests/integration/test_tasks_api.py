@@ -1,7 +1,8 @@
-def test_health(client):
-    resp = client.get("/health")
-    assert resp.status_code == 200
-    assert resp.json() == {"status": "ok"}
+from fastapi.testclient import TestClient
+
+from app.api.deps import get_repository
+from app.core.config import Settings, get_settings
+from app.main import app
 
 
 def test_create_task(client):
@@ -78,3 +79,19 @@ def test_delete_task(client):
 def test_delete_task_not_found(client):
     resp = client.delete("/tasks/999")
     assert resp.status_code == 404
+
+
+def test_missing_api_key_rejected(unauthenticated_client):
+    resp = unauthenticated_client.get("/tasks")
+    assert resp.status_code == 401
+
+
+def test_invalid_api_key_rejected(repository):
+    app.dependency_overrides[get_repository] = lambda: repository
+    app.dependency_overrides[get_settings] = lambda: Settings(api_keys=frozenset({"real-key"}))
+    try:
+        with TestClient(app, headers={"X-API-Key": "wrong-key"}) as bad_client:
+            resp = bad_client.get("/tasks")
+    finally:
+        app.dependency_overrides.clear()
+    assert resp.status_code == 401

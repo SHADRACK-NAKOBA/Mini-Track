@@ -26,6 +26,14 @@ Work through the files **in order**. Each one is a self-contained stage:
 | 7 | [07-Implement-Gap4-Completed-Filter.md](07-Implement-Gap4-Completed-Filter.md) | Make `?completed=` actually filter |
 | 8 | [08-Verify-Everything-Works.md](08-Verify-Everything-Works.md) | Run `pytest -q`, check `/docs` |
 | 9 | [09-Push-To-Your-Own-GitHub.md](09-Push-To-Your-Own-GitHub.md) | Create your own GitHub repo and push your work |
+| 10 | [10-Layered-Architecture-Refactor.md](10-Layered-Architecture-Refactor.md) | Restructure into a layered architecture (`api`/`services`/`data`/`schemas`/`core`) and add `X-API-Key` auth |
+
+> **Note on steps 1–9 vs. step 10:** steps 1–9 document the repo's original
+> flat structure (`app/main.py` + `app/db.py`) — that history is accurate and
+> intentionally left as-is. Step 10 documents a later, separate refactor into
+> the layered architecture described in `ARCHITECTURE.md`. If you're
+> following along on your own clone, finish steps 1–9 first, then treat step
+> 10 as an optional next stage rather than a correction to what came before.
 
 ## Two ways to work through steps 4–7
 
@@ -45,6 +53,11 @@ By the end of file 9 you will have:
 - An 11-test pytest suite, all green.
 - Your own GitHub repository containing this project, pushed under your own
   account.
+
+If you also complete the optional file 10, you'll additionally have:
+- The layered architecture in `ARCHITECTURE.md` (`api`/`services`/`data`/`schemas`/`core`).
+- `X-API-Key` auth on every `/tasks*` route.
+- A 23-test pytest suite split into `tests/unit/` and `tests/integration/`.
 
 ---
 *Author: Shadrack Nakoba*

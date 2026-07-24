@@ -12,18 +12,33 @@ during the labs using Claude Code and the **Plan → Implement → Review → Ve
 
 ## Stack
 FastAPI · plain `sqlite3` (standard library) · pytest. No ORM, no Docker, no
-external services, no API keys.
+external services, no third-party/paid API keys.
+
+MiniTrack does have its own lightweight auth: every `/tasks*` route requires
+an `X-API-Key` header, checked against `MINITRACK_API_KEYS` (see
+[Auth](#auth) below). `/health` stays public.
 
 ```
 minitrack/
 ├─ app/
-│  ├─ main.py        # routes + Pydantic schemas
-│  └─ db.py          # the only module that touches SQLite
-├─ tests/            # created during Lab 3.1 (may be empty to start)
-├─ CLAUDE.md         # project context Claude Code reads every session
-├─ .claude/agents/   # a starter code-reviewer subagent
+│  ├─ main.py         # create_app() factory + lifespan (composition root)
+│  ├─ db.py           # deprecated facade — kept for seed_data.py + legacy tests
+│  ├─ api/            # routers (health, tasks) + dependency wiring
+│  ├─ schemas/        # Pydantic request/response models + validation
+│  ├─ services/       # business logic (framework-agnostic)
+│  ├─ data/           # the only code that touches SQLite
+│  └─ core/           # config, logging, X-API-Key auth, error handling
+├─ tests/
+│  ├─ conftest.py      # shared fixtures (auth-aware client, fake repo)
+│  ├─ unit/            # schema + service tests, no SQLite
+│  └─ integration/     # TestClient-driven HTTP tests
+├─ ARCHITECTURE.md    # layered design spec — the structural source of truth
+├─ spec.md            # behavioral contracts the code-reviewer subagent checks
+├─ CLAUDE.md          # project context Claude Code reads every session
+├─ .claude/agents/    # a starter code-reviewer subagent
 ├─ requirements.txt
-└─ seed_data.py      # optional demo data
+├─ .env.example       # MINITRACK_API_KEYS and other config
+└─ seed_data.py       # optional demo data
 ```
 
 ## Run it
@@ -46,6 +61,7 @@ Then create a virtual environment, install, and run — pick your OS:
 python3.12 -m venv .venv          # or python3.11 / python3.13
 source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env              # then set MINITRACK_API_KEYS
 uvicorn app.main:app --reload
 ```
 
@@ -54,10 +70,23 @@ uvicorn app.main:app --reload
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env       # then set MINITRACK_API_KEYS
 uvicorn app.main:app --reload
 ```
 
 Open the interactive docs at **http://127.0.0.1:8000/docs**.
+
+## Auth
+
+Every `/tasks*` route requires an `X-API-Key` header matching one of the
+comma-separated values in `MINITRACK_API_KEYS` (set in `.env`, gitignored —
+copy it from `.env.example` and pick your own values). `GET /health` needs no
+key. No keys configured means every keyed request gets `401` — auth is
+fail-closed, not silently open.
+
+```bash
+curl http://127.0.0.1:8000/tasks -H "X-API-Key: dev-key-1"
+```
 
 Optional — load a few demo tasks:
 ```bash
@@ -73,15 +102,17 @@ python seed_data.py
   `Remove-Item -Recurse -Force .venv` on Windows) so it's rebuilt against the new Python.
 
 ## Endpoints (as shipped)
-| Method | Path | Notes |
-|---|---|---|
-| GET | `/health` | liveness check |
-| GET | `/tasks` | list tasks, optionally filtered with `?completed=true/false` |
-| GET | `/tasks/{id}` | one task, 404 if missing |
-| POST | `/tasks` | create — rejects a blank/whitespace title and any priority outside `low\|medium\|high` (422) |
-| PATCH | `/tasks/{id}` | update fields |
-| POST | `/tasks/{id}/complete` | mark complete |
-| DELETE | `/tasks/{id}` | delete a task, 204 on success, 404 if missing |
+| Method | Path | Auth | Notes |
+|---|---|---|---|
+| GET | `/health` | — | liveness check |
+| GET | `/tasks` | `X-API-Key` | list tasks, optionally filtered with `?completed=true/false` |
+| GET | `/tasks/{id}` | `X-API-Key` | one task, 404 if missing |
+| POST | `/tasks` | `X-API-Key` | create — rejects a blank/whitespace title and any priority outside `low\|medium\|high` (422) |
+| PATCH | `/tasks/{id}` | `X-API-Key` | update fields |
+| POST | `/tasks/{id}/complete` | `X-API-Key` | mark complete |
+| DELETE | `/tasks/{id}` | `X-API-Key` | delete a task, 204 on success, 404 if missing |
+
+See `spec.md` for the full behavioral contract (status codes, validation rules).
 
 ## How the original lab gaps were closed
 This copy of MiniTrack has the four intentional lab gaps already resolved as a
@@ -98,5 +129,19 @@ using the Plan → Implement → Review → Verify (PIRV) loop:
 ```bash
 pytest -q
 ```
-The suite in `tests/` covers health, validation, filtering, update, complete,
-and delete — 11 tests, all passing.
+- `tests/unit/` — schema validation and service logic against a fake
+  in-memory repository. No sqlite, no HTTP.
+- `tests/integration/` — `TestClient`-driven HTTP tests against a real
+  (tmp-path) sqlite file: health, the full `/tasks` surface (validation,
+  filtering, update, complete, delete), auth (missing/invalid `X-API-Key`),
+  and the deprecated `app.db` facade.
+
+23 tests, all passing.
+
+## Architecture
+
+This repo has grown past the original flat lab shape into a small layered
+architecture (`api → services → data`, plus `schemas`/`core`). See
+[`ARCHITECTURE.md`](ARCHITECTURE.md) for the design and [`spec.md`](spec.md)
+for the behavioral contracts each layer must satisfy — both are read by the
+`.claude/agents/code-reviewer.md` subagent.
